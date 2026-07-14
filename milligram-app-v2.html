@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Milligram - Peptide Protocol Tracker</title>
     <style>
         * {
@@ -22,6 +22,7 @@
         .window {
             display: flex;
             height: 100vh;
+            height: 100dvh;
             flex-direction: column;
             background: #1a1a1a;
         }
@@ -31,6 +32,7 @@
             background: linear-gradient(to bottom, #2d2d2d, #1f1f1f);
             border-bottom: 1px solid #0a0a0a;
             padding: 12px 20px;
+            padding-top: calc(12px + env(safe-area-inset-top, 0px));
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -71,6 +73,8 @@
             justify-content: space-around;
             align-items: stretch;
             height: 60px;
+            height: calc(60px + env(safe-area-inset-bottom, 0px));
+            padding-bottom: env(safe-area-inset-bottom, 0px);
             backdrop-filter: blur(10px);
             z-index: 100;
         }
@@ -116,6 +120,7 @@
             flex-direction: column;
             overflow: hidden;
             margin-bottom: 60px;
+            margin-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
             min-height: 0;
         }
 
@@ -123,6 +128,7 @@
             display: none;
             flex: 1;
             overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
             padding: 16px;
             min-height: 0;
         }
@@ -589,6 +595,7 @@
             width: 100%;
             max-height: 80vh;
             overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
             display: flex;
             flex-direction: column;
         }
@@ -652,7 +659,7 @@
             border: 1px solid #2a2a2a;
             border-radius: 8px;
             color: #e0e0e0;
-            font-size: 13px;
+            font-size: 16px;
         }
 
         .form-input:focus, .form-select:focus {
@@ -706,28 +713,6 @@
         }
 
         /* Add Compound Modal */
-        .wizard-steps {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 20px;
-        }
-
-        .wizard-step {
-            flex: 1;
-            height: 3px;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 2px;
-            transition: all 0.3s;
-        }
-
-        .wizard-step.active {
-            background: #ff8c00;
-        }
-
-        .wizard-step.completed {
-            background: rgba(255, 140, 0, 0.5);
-        }
-
         .compound-option {
             padding: 12px;
             border-bottom: 1px solid rgba(255, 255, 255, 0.05);
@@ -785,8 +770,8 @@
                 <div class="metric-card">
                     <div class="metric-label">30 Day Adherence</div>
                     <div style="display: flex; align-items: baseline; gap: 12px;">
-                        <div style="font-size: 32px; font-weight: 700; letter-spacing: -0.5px;">0%</div>
-                        <div class="metric-subtext" style="margin: 0;">0/30 logged</div>
+                        <div style="font-size: 32px; font-weight: 700; letter-spacing: -0.5px;" id="adherence-pct">0%</div>
+                        <div class="metric-subtext" style="margin: 0;" id="adherence-fraction">0/0 logged</div>
                     </div>
                 </div>
 
@@ -854,23 +839,23 @@
 
         <!-- Bottom Tab Bar -->
         <div class="tab-bar">
-            <button class="tab-item active" onclick="switchTab('home')">
+            <button class="tab-item active" data-tab="home" onclick="switchTab('home')">
                 <div class="tab-icon">📅</div>
                 <div class="tab-label">Home</div>
             </button>
-            <button class="tab-item" onclick="switchTab('protocol')">
+            <button class="tab-item" data-tab="protocol" onclick="switchTab('protocol')">
                 <div class="tab-icon">💊</div>
                 <div class="tab-label">Protocol</div>
             </button>
-            <button class="tab-item" onclick="switchTab('library')">
+            <button class="tab-item" data-tab="library" onclick="switchTab('library')">
                 <div class="tab-icon">📚</div>
                 <div class="tab-label">Library</div>
             </button>
-            <button class="tab-item" onclick="switchTab('trends')">
+            <button class="tab-item" data-tab="trends" onclick="switchTab('trends')">
                 <div class="tab-icon">📈</div>
                 <div class="tab-label">Trends</div>
             </button>
-            <button class="tab-item" onclick="switchTab('profile')">
+            <button class="tab-item" data-tab="profile" onclick="switchTab('profile')">
                 <div class="tab-icon">👤</div>
                 <div class="tab-label">Profile</div>
             </button>
@@ -884,18 +869,24 @@
                 <div class="modal-title">Add Compound</div>
                 <button class="close-btn" onclick="closeModal('add-modal')">×</button>
             </div>
-            <div class="wizard-steps">
-                <div class="wizard-step active" id="step-1"></div>
-                <div class="wizard-step" id="step-2"></div>
-                <div class="wizard-step" id="step-3"></div>
-                <div class="wizard-step" id="step-4"></div>
-            </div>
             <div class="modal-body">
                 <div class="form-group">
                     <label class="form-label">Search Compounds</label>
                     <input type="text" class="form-input" id="compound-search" placeholder="Search peptides..." onkeyup="filterCompoundSearch()">
                 </div>
-                <div id="compound-options" style="max-height: 300px; overflow-y: auto;"></div>
+                <div id="compound-options" style="max-height: 200px; overflow-y: auto;"></div>
+                <div class="form-group">
+                    <label class="form-label">Dose (mg)</label>
+                    <input type="number" class="form-input" id="compound-dose" min="0" step="0.1" value="5">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Frequency</label>
+                    <select class="form-select" id="compound-frequency">
+                        <option value="daily">Daily</option>
+                        <option value="eod">Every other day</option>
+                        <option value="weekly">Weekly</option>
+                    </select>
+                </div>
             </div>
             <div class="modal-footer">
                 <button class="btn-secondary" onclick="closeModal('add-modal')">Cancel</button>
@@ -946,7 +937,245 @@
         };
 
         let protocol = JSON.parse(localStorage.getItem('milligram_protocol')) || [];
+        let logs = JSON.parse(localStorage.getItem('milligram_logs')) || [];
         let currentFilter = 'all';
+        let selectedCompound = null;
+
+        function saveProtocol() {
+            localStorage.setItem('milligram_protocol', JSON.stringify(protocol));
+        }
+
+        function saveLogs() {
+            localStorage.setItem('milligram_logs', JSON.stringify(logs));
+        }
+
+        function localDateStr(date) {
+            const d = date || new Date();
+            const offsetMs = d.getTimezoneOffset() * 60000;
+            return new Date(d.getTime() - offsetMs).toISOString().slice(0, 10);
+        }
+
+        function frequencyLabel(freq) {
+            if (freq === 'eod') return 'Every other day';
+            if (freq === 'weekly') return 'Weekly';
+            return 'Daily';
+        }
+
+        function escapeAttr(str) {
+            return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+
+        function findPeptideByName(name) {
+            return Object.values(peptideLibrary).flat().find(p => p.name === name);
+        }
+
+        function isDueOn(compound, date) {
+            const added = new Date(compound.addedAt);
+            added.setHours(0, 0, 0, 0);
+            const d = new Date(date);
+            d.setHours(0, 0, 0, 0);
+            if (d < added) return false;
+            const daysSince = Math.round((d - added) / 86400000);
+            if (compound.frequency === 'eod') return daysSince % 2 === 0;
+            if (compound.frequency === 'weekly') return daysSince % 7 === 0;
+            return true;
+        }
+
+        function isLoggedOn(name, dateStr) {
+            return logs.some(l => l.name === name && l.date === dateStr);
+        }
+
+        function toggleDose(name) {
+            const dStr = localDateStr();
+            if (isLoggedOn(name, dStr)) {
+                logs = logs.filter(l => !(l.name === name && l.date === dStr));
+            } else {
+                logs.push({ name, date: dStr, timestamp: new Date().toISOString() });
+            }
+            saveLogs();
+            renderTodaysSchedule();
+            updateMetrics();
+            renderTrends();
+        }
+
+        function formatRelative(iso) {
+            const diffMs = Date.now() - new Date(iso).getTime();
+            const mins = Math.floor(diffMs / 60000);
+            if (mins < 1) return 'Just now';
+            if (mins < 60) return `${mins}m ago`;
+            const hours = Math.floor(mins / 60);
+            if (hours < 24) return `${hours}h ago`;
+            const days = Math.floor(hours / 24);
+            return `${days}d ago`;
+        }
+
+        function computeAdherence() {
+            if (protocol.length === 0) return { pct: 0, loggedCount: 0, expectedCount: 0 };
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const earliest = protocol.reduce((min, c) => {
+                const d = new Date(c.addedAt);
+                d.setHours(0, 0, 0, 0);
+                return d < min ? d : min;
+            }, new Date(protocol[0].addedAt));
+            earliest.setHours(0, 0, 0, 0);
+            const daysAvailable = Math.floor((today - earliest) / 86400000) + 1;
+            const windowDays = Math.min(30, daysAvailable);
+
+            let expected = 0;
+            let loggedCount = 0;
+            for (let i = 0; i < windowDays; i++) {
+                const d = new Date(today);
+                d.setDate(d.getDate() - i);
+                const dStr = localDateStr(d);
+                protocol.forEach(c => {
+                    if (isDueOn(c, d)) {
+                        expected++;
+                        if (isLoggedOn(c.name, dStr)) loggedCount++;
+                    }
+                });
+            }
+            const pct = expected === 0 ? 0 : Math.round((loggedCount / expected) * 100);
+            return { pct, loggedCount, expectedCount: expected };
+        }
+
+        function computeStreak() {
+            const hasLogsOn = dateStr => logs.some(l => l.date === dateStr);
+            let d = new Date();
+            d.setHours(0, 0, 0, 0);
+            if (!hasLogsOn(localDateStr(d))) {
+                d.setDate(d.getDate() - 1);
+            }
+            let streak = 0;
+            while (hasLogsOn(localDateStr(d))) {
+                streak++;
+                d.setDate(d.getDate() - 1);
+            }
+            return streak;
+        }
+
+        function renderTodaysSchedule() {
+            const container = document.getElementById('todays-schedule');
+            const dStr = localDateStr();
+            const due = protocol.filter(c => isDueOn(c, new Date()));
+
+            if (due.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state" style="gap: 8px; margin: 0;">
+                        <div class="empty-icon">📭</div>
+                        <div class="empty-title">No doses scheduled</div>
+                        <div class="empty-desc">Add compounds to get started</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = due.map(c => {
+                const logged = isLoggedOn(c.name, dStr);
+                const safeName = escapeAttr(c.name);
+                return `
+                    <div class="schedule-item">
+                        <div class="schedule-item-info" onclick="toggleDose('${safeName}')" style="cursor: pointer;">
+                            <button class="checkbox ${logged ? 'checked' : ''}" aria-label="Toggle logged" onclick="event.stopPropagation(); toggleDose('${safeName}')"></button>
+                            <div class="compound-info">
+                                <div class="compound-name">${c.name}</div>
+                                <div class="compound-dose">${c.dose}mg · ${frequencyLabel(c.frequency)}</div>
+                            </div>
+                        </div>
+                        <button class="btn-log" onclick="toggleDose('${safeName}')">${logged ? 'Logged' : 'Log'}</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateMetrics() {
+            const lastLoggedEl = document.getElementById('last-logged');
+            if (logs.length === 0) {
+                lastLoggedEl.textContent = '—';
+            } else {
+                const latest = logs.reduce((a, b) => new Date(a.timestamp) > new Date(b.timestamp) ? a : b);
+                lastLoggedEl.textContent = formatRelative(latest.timestamp);
+            }
+
+            const dStr = localDateStr();
+            const dueToday = protocol.filter(c => isDueOn(c, new Date()));
+            const nextEl = document.getElementById('next-dose');
+            const nextSubEl = document.getElementById('next-dose-compound');
+            const unlogged = dueToday.find(c => !isLoggedOn(c.name, dStr));
+            if (unlogged) {
+                nextEl.textContent = unlogged.name;
+                nextSubEl.textContent = `${unlogged.dose}mg · ${frequencyLabel(unlogged.frequency)}`;
+            } else if (dueToday.length > 0) {
+                nextEl.textContent = 'All done';
+                nextSubEl.textContent = "Today's doses logged";
+            } else {
+                nextEl.textContent = '—';
+                nextSubEl.textContent = '';
+            }
+
+            const { pct, loggedCount, expectedCount } = computeAdherence();
+            document.getElementById('adherence-pct').textContent = `${pct}%`;
+            document.getElementById('adherence-fraction').textContent = `${loggedCount}/${expectedCount} logged`;
+        }
+
+        function renderTrends() {
+            const section = document.getElementById('trends');
+            if (logs.length === 0) {
+                section.innerHTML = `
+                    <div class="section-title">Trends</div>
+                    <div class="empty-state">
+                        <div class="empty-icon">📊</div>
+                        <div class="empty-title">No data yet</div>
+                        <div class="empty-desc">Log doses to see analytics</div>
+                    </div>
+                `;
+                return;
+            }
+
+            const streak = computeStreak();
+            const recent = [...logs].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).slice(0, 15);
+            section.innerHTML = `
+                <div class="section-title">Trends</div>
+                <div class="metrics-row">
+                    <div class="metric-card">
+                        <div class="metric-label">Current Streak</div>
+                        <div class="metric-value">${streak}</div>
+                        <div class="metric-subtext">day${streak === 1 ? '' : 's'} in a row</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Total Logged</div>
+                        <div class="metric-value">${logs.length}</div>
+                        <div class="metric-subtext">doses tracked</div>
+                    </div>
+                </div>
+                <div class="schedule-card" style="margin-top: 8px;">
+                    <div class="schedule-header">
+                        <div class="schedule-title">RECENT ACTIVITY</div>
+                    </div>
+                    ${recent.map(l => `
+                        <div class="schedule-item">
+                            <div class="schedule-item-info">
+                                <div class="compound-info">
+                                    <div class="compound-name">${l.name}</div>
+                                    <div class="compound-dose">${new Date(l.timestamp).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function removeCompound(i) {
+            const compound = protocol[i];
+            if (!compound) return;
+            if (!confirm(`Remove ${compound.name} from your protocol?`)) return;
+            protocol.splice(i, 1);
+            saveProtocol();
+            renderActiveCompounds();
+            renderTodaysSchedule();
+            updateMetrics();
+        }
 
         function init() {
             updateTime();
@@ -954,6 +1183,9 @@
             generateCalendar();
             renderLibrary('all');
             renderActiveCompounds();
+            renderTodaysSchedule();
+            updateMetrics();
+            renderTrends();
             setInterval(updateTime, 60000);
         }
 
@@ -1034,9 +1266,9 @@
                 <div class="compound-card">
                     <div class="compound-card-info">
                         <div class="compound-card-title">${compound.name}</div>
-                        <div class="compound-card-dosage">${compound.dose || '5'}mg · Daily</div>
+                        <div class="compound-card-dosage">${compound.dose}mg · ${frequencyLabel(compound.frequency)}</div>
                     </div>
-                    <button class="btn-details">View details →</button>
+                    <button class="btn-details" onclick="removeCompound(${i})">Remove</button>
                 </div>
             `).join('');
         }
@@ -1045,28 +1277,63 @@
             document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
             document.getElementById(tab).classList.add('active');
 
-            document.querySelectorAll('.tab-item').forEach(item => item.classList.remove('active'));
-            event.target.closest('.tab-item').classList.add('active');
+            document.querySelectorAll('.tab-item').forEach(item => {
+                item.classList.toggle('active', item.dataset.tab === tab);
+            });
+
+            if (tab === 'home') {
+                renderTodaysSchedule();
+                updateMetrics();
+            }
+            if (tab === 'trends') {
+                renderTrends();
+            }
+        }
+
+        function resetAddModal() {
+            document.getElementById('compound-search').value = '';
+            document.getElementById('compound-dose').value = '5';
+            document.getElementById('compound-frequency').value = 'daily';
+            document.getElementById('compound-options').innerHTML = '';
+            selectedCompound = null;
         }
 
         function openAddModal(name, category) {
+            resetAddModal();
+            selectedCompound = { name, category };
             document.getElementById('add-modal').classList.add('active');
             document.getElementById('compound-search').value = name;
         }
 
         function closeModal(id) {
             document.getElementById(id).classList.remove('active');
+            if (id === 'add-modal') resetAddModal();
         }
 
         function addCompound() {
-            const name = document.getElementById('compound-search').value;
-            if (name && !protocol.find(p => p.name === name)) {
-                protocol.push({ name, dose: 5 });
-                localStorage.setItem('milligram_protocol', JSON.stringify(protocol));
-                renderActiveCompounds();
+            const name = document.getElementById('compound-search').value.trim();
+            if (!name || protocol.find(p => p.name === name)) {
                 closeModal('add-modal');
-                document.getElementById('compound-search').value = '';
+                return;
             }
+            const doseInput = parseFloat(document.getElementById('compound-dose').value);
+            const frequency = document.getElementById('compound-frequency').value || 'daily';
+            const category = (selectedCompound && selectedCompound.name === name)
+                ? selectedCompound.category
+                : (findPeptideByName(name)?.category || 'Custom');
+
+            protocol.push({
+                name,
+                category,
+                dose: isNaN(doseInput) ? 5 : doseInput,
+                frequency,
+                addedAt: new Date().toISOString()
+            });
+            saveProtocol();
+            renderActiveCompounds();
+            renderTodaysSchedule();
+            updateMetrics();
+            closeModal('add-modal');
         }
 
         function filterCompoundSearch() {
@@ -1086,6 +1353,7 @@
                 `;
                 option.onclick = () => {
                     document.getElementById('compound-search').value = peptide.name;
+                    selectedCompound = { name: peptide.name, category: peptide.category };
                     options.innerHTML = '';
                 };
                 options.appendChild(option);
