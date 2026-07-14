@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Milligram - Peptide Protocol Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: #0a0a0a;
+            color: #e8e8e8;
+            line-height: 1.6;
+            overflow: hidden;
+        }
+
+        .window {
+            display: flex;
+            height: 100vh;
+            flex-direction: column;
+            background: #1a1a1a;
+        }
+
+        /* Top Bar - macOS style */
+        .top-bar {
+            background: linear-gradient(to bottom, #2d2d2d, #1f1f1f);
+            border-bottom: 1px solid #0a0a0a;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            min-height: 44px;
+            user-select: none;
+        }
+
+        .app-title {
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+        }
+
+        .top-bar-right {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            font-size: 12px;
+            color: #999;
+        }
+
+        /* Main Container */
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Bottom Tab Bar - iOS style */
+        .tab-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(28, 28, 28, 0.95);
+            border-top: 1px solid #2a2a2a;
+            display: flex;
+            justify-content: space-around;
+            align-items: stretch;
+            height: 60px;
+            backdrop-filter: blur(10px);
+            z-index: 100;
+        }
+
+        .tab-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            gap: 4px;
+            border: none;
+            background: none;
+            color: #666;
+            font-size: 11px;
+            transition: color 0.2s;
+            user-select: none;
+        }
+
+        .tab-item:hover {
+            color: #999;
+        }
+
+        .tab-item.active {
+            color: #ff8c00;
+        }
+
+        .tab-icon {
+            font-size: 24px;
+            line-height: 1;
+        }
+
+        .tab-label {
+            font-size: 10px;
+            letter-spacing: -0.2px;
+        }
+
+        /* Content Area */
+        .content-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            margin-bottom: 60px;
+            min-height: 0;
+        }
+
+        .section {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            min-height: 0;
+        }
+
+        .section.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #3a3a3a;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4a4a4a;
+        }
+
+        /* Typography */
+        .section-title {
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: -1px;
+            margin-bottom: 20px;
+            color: #ffffff;
+        }
+
+        .section-label {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #666;
+            margin-bottom: 12px;
+        }
+
+        /* Home Section Styles */
+        .date-header {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 24px;
+            letter-spacing: -0.5px;
+        }
+
+        .calendar-widget {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 32px;
+        }
+
+        .calendar-day {
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            cursor: pointer;
+            border-radius: 10px;
+            background: rgba(255, 140, 0, 0.1);
+            border: 1.5px solid transparent;
+            transition: all 0.2s;
+            font-size: 13px;
+            color: #aaa;
+            user-select: none;
+        }
+
+        .calendar-day.today {
+            background: #ff8c00;
+            color: white;
+            font-weight: 600;
+            border-color: #ff8c00;
+        }
+
+        .calendar-day:hover {
+            border-color: #ff8c00;
+            background: rgba(255, 140, 0, 0.2);
+        }
+
+        .metrics-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .metric-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 140, 0, 0.2);
+            border-radius: 14px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .metric-label {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: 600;
+            color: #ff8c00;
+            letter-spacing: -0.5px;
+        }
+
+        .metric-subtext {
+            font-size: 12px;
+            color: #999;
+            margin-top: 6px;
+        }
+
+        .schedule-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 140, 0, 0.2);
+            border-radius: 14px;
+            padding: 16px;
+        }
+
+        .schedule-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .schedule-title {
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .schedule-menu {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: none;
+            border: none;
+            color: #666;
+            font-size: 16px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .schedule-menu:hover {
+            color: #999;
+        }
+
+        .schedule-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .schedule-item:last-child {
+            border-bottom: none;
+        }
+
+        .schedule-item-info {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .checkbox {
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            border: 1.5px solid #666;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: transparent;
+        }
+
+        .checkbox:hover {
+            border-color: #ff8c00;
+        }
+
+        .checkbox.checked {
+            background: #ff8c00;
+            border-color: #ff8c00;
+        }
+
+        .compound-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .compound-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        .compound-dose {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .btn-log {
+            background: #ffffff;
+            color: #1a1a1a;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-width: 60px;
+        }
+
+        .btn-log:hover {
+            background: #f0f0f0;
+        }
+
+        .btn-log:active {
+            transform: scale(0.95);
+        }
+
+        /* Protocol Section */
+        .protocol-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .btn-library {
+            background: rgba(255, 140, 0, 0.2);
+            border: 1.5px solid #ff8c00;
+            color: #ff8c00;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-library:hover {
+            background: rgba(255, 140, 0, 0.3);
+        }
+
+        .compound-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 140, 0, 0.2);
+            border-radius: 14px;
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .compound-card:hover {
+            background: rgba(255, 140, 0, 0.1);
+            border-color: #ff8c00;
+        }
+
+        .compound-card-info {
+            flex: 1;
+        }
+
+        .compound-card-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 4px;
+        }
+
+        .compound-card-dosage {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .btn-details {
+            color: #ff8c00;
+            font-size: 12px;
+            font-weight: 600;
+            background: none;
+            border: none;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .btn-details:hover {
+            color: #ffb84d;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            gap: 12px;
+            color: #666;
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            opacity: 0.3;
+        }
+
+        .empty-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #999;
+        }
+
+        .empty-desc {
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+        }
+
+        /* Library Section */
+        .library-filters {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            overflow-x: auto;
+            padding-bottom: 8px;
+        }
+
+        .filter-btn {
+            padding: 8px 12px;
+            border: 1px solid #3a3a3a;
+            background: rgba(255, 255, 255, 0.03);
+            color: #999;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .filter-btn.active {
+            background: #ff8c00;
+            border-color: #ff8c00;
+            color: white;
+        }
+
+        .filter-btn:hover {
+            border-color: #ff8c00;
+            background: rgba(255, 140, 0, 0.1);
+        }
+
+        .library-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 12px;
+        }
+
+        .peptide-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 140, 0, 0.2);
+            border-radius: 12px;
+            padding: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .peptide-card:hover {
+            background: rgba(255, 140, 0, 0.1);
+            border-color: #ff8c00;
+        }
+
+        .peptide-name {
+            font-weight: 600;
+            font-size: 13px;
+            margin-bottom: 6px;
+            color: #ff8c00;
+            line-height: 1.3;
+        }
+
+        .peptide-category {
+            font-size: 10px;
+            text-transform: uppercase;
+            color: #666;
+            letter-spacing: 0.3px;
+            margin-bottom: 8px;
+        }
+
+        .peptide-sentiment {
+            font-size: 11px;
+            color: #999;
+            line-height: 1.4;
+        }
+
+        .btn-add-compound {
+            width: 100%;
+            padding: 10px;
+            background: rgba(255, 140, 0, 0.15);
+            border: 1.5px solid #ff8c00;
+            color: #ff8c00;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            margin-top: 10px;
+            transition: all 0.2s;
+        }
+
+        .btn-add-compound:hover {
+            background: rgba(255, 140, 0, 0.25);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 16px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid #2a2a2a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            color: #666;
+            cursor: pointer;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.2s;
+        }
+
+        .close-btn:hover {
+            color: #999;
+        }
+
+        .modal-body {
+            padding: 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: #999;
+        }
+
+        .form-input, .form-select {
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid #2a2a2a;
+            border-radius: 8px;
+            color: #e0e0e0;
+            font-size: 13px;
+        }
+
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: #ff8c00;
+            background: rgba(255, 140, 0, 0.1);
+        }
+
+        .modal-footer {
+            padding: 16px 20px;
+            border-top: 1px solid #2a2a2a;
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+
+        .btn-secondary {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid #2a2a2a;
+            color: #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .btn-primary {
+            padding: 10px 20px;
+            background: #ff8c00;
+            border: none;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .btn-primary:hover {
+            background: #e67e00;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.95);
+        }
+
+        /* Add Compound Modal */
+        .wizard-steps {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .wizard-step {
+            flex: 1;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            transition: all 0.3s;
+        }
+
+        .wizard-step.active {
+            background: #ff8c00;
+        }
+
+        .wizard-step.completed {
+            background: rgba(255, 140, 0, 0.5);
+        }
+
+        .compound-option {
+            padding: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .compound-option:hover {
+            background: rgba(255, 140, 0, 0.1);
+        }
+
+        .compound-option-name {
+            font-weight: 600;
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+
+        .compound-option-category {
+            font-size: 11px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="window">
+        <!-- Top Bar -->
+        <div class="top-bar">
+            <div class="app-title">Milligram</div>
+            <div class="top-bar-right">
+                <span id="current-time">10:14 AM</span>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="content-area">
+            <!-- Home Section -->
+            <section id="home" class="section active">
+                <div class="date-header" id="date-header">Today, 12 July</div>
+
+                <div class="section-label">Calendar</div>
+                <div class="calendar-widget" id="calendar"></div>
+
+                <div class="metrics-row">
+                    <div class="metric-card">
+                        <div class="metric-label">Last Logged</div>
+                        <div class="metric-value" id="last-logged">—</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Next Dose</div>
+                        <div class="metric-value" id="next-dose">—</div>
+                        <div class="metric-subtext" id="next-dose-compound"></div>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-label">30 Day Adherence</div>
+                    <div style="display: flex; align-items: baseline; gap: 12px;">
+                        <div style="font-size: 32px; font-weight: 700; letter-spacing: -0.5px;">0%</div>
+                        <div class="metric-subtext" style="margin: 0;">0/30 logged</div>
+                    </div>
+                </div>
+
+                <div class="schedule-card" style="margin-top: 24px;">
+                    <div class="schedule-header">
+                        <div class="schedule-title">TODAY'S SCHEDULE</div>
+                        <button class="schedule-menu">⋯</button>
+                    </div>
+                    <div id="todays-schedule">
+                        <div class="empty-state" style="gap: 8px; margin: 0;">
+                            <div class="empty-icon">📭</div>
+                            <div class="empty-title">No doses scheduled</div>
+                            <div class="empty-desc">Add compounds to get started</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Protocol Section -->
+            <section id="protocol" class="section">
+                <div class="protocol-header">
+                    <div class="section-title">Your Protocol</div>
+                    <button class="btn-library" onclick="switchTab('library')">📚 Library</button>
+                </div>
+
+                <div class="section-label">Active Compounds</div>
+                <div id="active-compounds">
+                    <div class="empty-state">
+                        <div class="empty-icon">💊</div>
+                        <div class="empty-title">No compounds</div>
+                        <div class="empty-desc">Add peptides from the library</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Library Section -->
+            <section id="library" class="section">
+                <div class="section-title">Compound Library</div>
+
+                <div class="library-filters" id="filters"></div>
+
+                <div class="library-grid" id="library-grid"></div>
+            </section>
+
+            <!-- Trends Section -->
+            <section id="trends" class="section">
+                <div class="section-title">Trends</div>
+                <div class="empty-state">
+                    <div class="empty-icon">📊</div>
+                    <div class="empty-title">No data yet</div>
+                    <div class="empty-desc">Log doses to see analytics</div>
+                </div>
+            </section>
+
+            <!-- Profile Section -->
+            <section id="profile" class="section">
+                <div class="section-title">Profile</div>
+                <div class="empty-state">
+                    <div class="empty-icon">👤</div>
+                    <div class="empty-title">Profile Settings</div>
+                    <div class="empty-desc">Coming soon</div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Bottom Tab Bar -->
+        <div class="tab-bar">
+            <button class="tab-item active" onclick="switchTab('home')">
+                <div class="tab-icon">📅</div>
+                <div class="tab-label">Home</div>
+            </button>
+            <button class="tab-item" onclick="switchTab('protocol')">
+                <div class="tab-icon">💊</div>
+                <div class="tab-label">Protocol</div>
+            </button>
+            <button class="tab-item" onclick="switchTab('library')">
+                <div class="tab-icon">📚</div>
+                <div class="tab-label">Library</div>
+            </button>
+            <button class="tab-item" onclick="switchTab('trends')">
+                <div class="tab-icon">📈</div>
+                <div class="tab-label">Trends</div>
+            </button>
+            <button class="tab-item" onclick="switchTab('profile')">
+                <div class="tab-icon">👤</div>
+                <div class="tab-label">Profile</div>
+            </button>
+        </div>
+    </div>
+
+    <!-- Add Modal -->
+    <div class="modal" id="add-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Add Compound</div>
+                <button class="close-btn" onclick="closeModal('add-modal')">×</button>
+            </div>
+            <div class="wizard-steps">
+                <div class="wizard-step active" id="step-1"></div>
+                <div class="wizard-step" id="step-2"></div>
+                <div class="wizard-step" id="step-3"></div>
+                <div class="wizard-step" id="step-4"></div>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Search Compounds</label>
+                    <input type="text" class="form-input" id="compound-search" placeholder="Search peptides..." onkeyup="filterCompoundSearch()">
+                </div>
+                <div id="compound-options" style="max-height: 300px; overflow-y: auto;"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal('add-modal')">Cancel</button>
+                <button class="btn-primary" onclick="addCompound()">Add</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data
+        const peptideLibrary = {
+            active: [
+                { name: '5-Amino-1MQ', category: 'Metabolic Peptides', sentiment: '~52% positive · ~310 mentions' },
+                { name: 'MOTS-c', category: 'Metabolic Peptides', sentiment: 'Cautiously optimistic' },
+                { name: 'Retaturide', category: 'Metabolic Peptides', sentiment: 'Emerging interest' },
+                { name: 'SS-31', category: 'Metabolic Peptides', sentiment: '~62% positive · ~340 mentions' }
+            ],
+            glp1: [
+                { name: 'Dulaglutide', category: 'GLP-1 Agonists', sentiment: 'Widely studied' },
+                { name: 'Exenatide', category: 'GLP-1 Agonists', sentiment: 'Established' },
+                { name: 'Liraglutide', category: 'GLP-1 Agonists', sentiment: 'Popular' },
+                { name: 'Semaglutide', category: 'GLP-1 Agonists', sentiment: 'High interest' },
+                { name: 'Tirzepatide', category: 'GLP-1 Agonists', sentiment: 'Emerging' }
+            ],
+            gh: [
+                { name: 'CJC-1295 (no DAC)', category: 'GH Secretagogues', sentiment: 'Research grade' },
+                { name: 'CJC-1295 (with DAC)', category: 'GH Secretagogues', sentiment: 'Extended release' },
+                { name: 'GHRP-2', category: 'GH Secretagogues', sentiment: 'Classic peptide' },
+                { name: 'GHRP-6', category: 'GH Secretagogues', sentiment: 'Research interest' },
+                { name: 'Ipamorelin', category: 'GH Secretagogues', sentiment: 'Selective action' },
+                { name: 'Sermorelin', category: 'GH Secretagogues', sentiment: 'Natural GH' }
+            ],
+            regenerative: [
+                { name: 'BPC-157', category: 'Regenerative Peptides', sentiment: 'Tissue repair' },
+                { name: 'TB-500', category: 'Regenerative Peptides', sentiment: 'Recovery' },
+                { name: 'GHK', category: 'Regenerative Peptides', sentiment: 'Collagen synthesis' }
+            ],
+            aesthetic: [
+                { name: 'Argireline', category: 'Aesthetic Peptides', sentiment: 'Skin aging' },
+                { name: 'SNAP-8', category: 'Aesthetic Peptides', sentiment: 'Anti-wrinkle' },
+                { name: 'Matrixyl 3000', category: 'Aesthetic Peptides', sentiment: 'Collagen' }
+            ],
+            nootropic: [
+                { name: 'Noopept', category: 'Nootropic Peptides', sentiment: 'Cognitive' },
+                { name: 'Cerebrolysin', category: 'Nootropic Peptides', sentiment: 'Neuroprotection' },
+                { name: 'Semax', category: 'Nootropic Peptides', sentiment: 'Brain function' }
+            ]
+        };
+
+        let protocol = JSON.parse(localStorage.getItem('milligram_protocol')) || [];
+        let currentFilter = 'all';
+
+        function init() {
+            updateTime();
+            updateDate();
+            generateCalendar();
+            renderLibrary('all');
+            renderActiveCompounds();
+            setInterval(updateTime, 60000);
+        }
+
+        function updateTime() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('current-time').textContent = `${hours}:${minutes}`;
+        }
+
+        function updateDate() {
+            const today = new Date();
+            const options = { weekday: 'short', month: 'short', day: 'numeric' };
+            const dateStr = today.toLocaleDateString('en-US', options);
+            document.getElementById('date-header').textContent = `Today, ${dateStr}`;
+        }
+
+        function generateCalendar() {
+            const calendar = document.getElementById('calendar');
+            calendar.innerHTML = '';
+            const today = new Date();
+
+            for (let i = -3; i < 4; i++) {
+                const date = new Date(today);
+                date.setDate(date.getDate() + i);
+                const day = document.createElement('div');
+                day.className = 'calendar-day';
+                if (i === 0) day.classList.add('today');
+                day.textContent = date.getDate();
+                calendar.appendChild(day);
+            }
+        }
+
+        function renderLibrary(filter) {
+            currentFilter = filter;
+            const grid = document.getElementById('library-grid');
+            grid.innerHTML = '';
+
+            let peptides = [];
+            if (filter === 'all') {
+                peptides = Object.values(peptideLibrary).flat();
+            } else {
+                peptides = peptideLibrary[filter] || [];
+            }
+
+            peptides.forEach(peptide => {
+                const card = document.createElement('div');
+                card.className = 'peptide-card';
+                card.innerHTML = `
+                    <div class="peptide-name">${peptide.name}</div>
+                    <div class="peptide-category">${peptide.category}</div>
+                    <div class="peptide-sentiment">${peptide.sentiment}</div>
+                    <button class="btn-add-compound" onclick="openAddModal('${peptide.name}', '${peptide.category}')">+ Add</button>
+                `;
+                grid.appendChild(card);
+            });
+
+            // Update active filters
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === filter);
+            });
+        }
+
+        function renderActiveCompounds() {
+            const container = document.getElementById('active-compounds');
+            if (protocol.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">💊</div>
+                        <div class="empty-title">No compounds</div>
+                        <div class="empty-desc">Add peptides from the library</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = protocol.map((compound, i) => `
+                <div class="compound-card">
+                    <div class="compound-card-info">
+                        <div class="compound-card-title">${compound.name}</div>
+                        <div class="compound-card-dosage">${compound.dose || '5'}mg · Daily</div>
+                    </div>
+                    <button class="btn-details">View details →</button>
+                </div>
+            `).join('');
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(tab).classList.add('active');
+
+            document.querySelectorAll('.tab-item').forEach(item => item.classList.remove('active'));
+            event.target.closest('.tab-item').classList.add('active');
+        }
+
+        function openAddModal(name, category) {
+            document.getElementById('add-modal').classList.add('active');
+            document.getElementById('compound-search').value = name;
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        function addCompound() {
+            const name = document.getElementById('compound-search').value;
+            if (name && !protocol.find(p => p.name === name)) {
+                protocol.push({ name, dose: 5 });
+                localStorage.setItem('milligram_protocol', JSON.stringify(protocol));
+                renderActiveCompounds();
+                closeModal('add-modal');
+                document.getElementById('compound-search').value = '';
+            }
+        }
+
+        function filterCompoundSearch() {
+            const query = document.getElementById('compound-search').value.toLowerCase();
+            const options = document.getElementById('compound-options');
+            options.innerHTML = '';
+
+            const allPeptides = Object.values(peptideLibrary).flat();
+            const filtered = allPeptides.filter(p => p.name.toLowerCase().includes(query));
+
+            filtered.forEach(peptide => {
+                const option = document.createElement('div');
+                option.className = 'compound-option';
+                option.innerHTML = `
+                    <div class="compound-option-name">${peptide.name}</div>
+                    <div class="compound-option-category">${peptide.category}</div>
+                `;
+                option.onclick = () => {
+                    document.getElementById('compound-search').value = peptide.name;
+                    options.innerHTML = '';
+                };
+                options.appendChild(option);
+            });
+        }
+
+        // Setup library filters
+        const filterContainer = document.getElementById('filters');
+        const filters = [
+            { label: 'All Compounds', value: 'all' },
+            { label: 'Active', value: 'active' },
+            { label: 'GLP-1', value: 'glp1' },
+            { label: 'GH Secretagogues', value: 'gh' },
+            { label: 'Regenerative', value: 'regenerative' },
+            { label: 'Aesthetic', value: 'aesthetic' },
+            { label: 'Nootropic', value: 'nootropic' }
+        ];
+
+        filters.forEach(filter => {
+            const btn = document.createElement('button');
+            btn.className = 'filter-btn' + (filter.value === 'all' ? ' active' : '');
+            btn.textContent = filter.label;
+            btn.dataset.filter = filter.value;
+            btn.onclick = () => renderLibrary(filter.value);
+            filterContainer.appendChild(btn);
+        });
+
+        init();
+    </script>
+</body>
+</html>
